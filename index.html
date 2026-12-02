@@ -4,59 +4,150 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#141315">
-  <meta name="description" content="See a year of GitHub contributions, active days, and coding streaks in one shareable recap.">
+  <meta name="description" content="Explore and compare your years on GitHub, from your busiest days to your longest streaks.">
   <title>GitHub Wrapped · Your year in code</title>
+  <link rel="preconnect" href="https://github-contributions-api.jogruber.de" crossorigin>
+  <link rel="modulepreload" href="./calendar.js">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
   <header class="site-header shell">
-    <a class="brand" href="./" aria-label="GitHub Wrapped home"><span class="mark" aria-hidden="true"></span> GitHub Wrapped</a>
+    <a class="brand" href="./" data-home><span class="mark" aria-hidden="true"></span> GitHub Wrapped</a>
     <a class="source" href="https://github.com/hetavangle/github-wrapped">View source <span aria-hidden="true">&lt;/&gt;</span></a>
   </header>
 
-  <main class="hero shell">
-    <section class="intro" aria-labelledby="title">
-      <p class="eyebrow"><span aria-hidden="true"></span> THE GITHUB RECAP</p>
-      <h1 id="title">Your year<br>in <em>code.</em></h1>
-      <p class="description">See when you showed up, how long you kept it going, and the day you did the most.</p>
+  <main>
+    <section id="home" class="hero shell" aria-labelledby="title">
+      <div class="intro">
+        <p class="eyebrow">THE GITHUB RECAP</p>
+        <h1 id="title">Your year<br>in <em>code.</em></h1>
+        <p class="description">See your busiest days and longest streaks, then compare how you showed up from one year to the next.</p>
 
-      <form id="lookup">
-        <label for="username">GitHub username</label>
-        <div class="fields">
-          <div class="username"><span aria-hidden="true">@</span><input id="username" name="user" placeholder="octocat" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" required></div>
-          <div class="year"><select id="year" name="year" aria-label="Contribution year"></select></div>
+        <form id="lookup">
+          <label for="username">GitHub username</label>
+          <div class="fields">
+            <div class="username"><span aria-hidden="true">@</span><input id="username" name="user" placeholder="octocat" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" required></div>
+            <div class="year"><select id="year" name="year" aria-label="Contribution year"></select></div>
+          </div>
+          <button id="submit" class="primary" type="submit">Get my recap</button>
+          <p class="example"><button type="button" id="example">Try the torvalds recap</button></p>
+          <p id="status" class="status" role="status"></p>
+        </form>
+
+        <section id="recent" class="recent" aria-labelledby="recent-title" hidden>
+          <h2 id="recent-title">Recent recaps</h2>
+          <div id="recent-list"></div>
+        </section>
+      </div>
+
+      <aside class="preview panel" aria-labelledby="preview-title">
+        <header class="preview-head">
+          <span class="mark" aria-hidden="true"></span>
+          <h2 id="preview-title">Example recap</h2>
+          <span id="preview-year" class="report-year"></span>
+        </header>
+        <div class="preview-body">
+          <p class="total" id="preview-total"></p>
+          <p class="total-label">contributions</p>
+          <canvas id="preview-calendar" width="636" height="84" role="img" aria-label="Sample contribution calendar"></canvas>
+          <dl class="preview-metrics">
+            <div><dt>Active days</dt><dd id="preview-active"></dd></div>
+            <div><dt>Longest streak</dt><dd id="preview-streak"></dd></div>
+            <div><dt>Best month</dt><dd id="preview-month"></dd></div>
+          </dl>
         </div>
-        <button id="submit" class="primary" type="submit">Get my recap</button>
-        <p class="example">Just looking? <button type="button" id="example">Try torvalds</button></p>
-        <p id="status" class="status" role="status"></p>
-      </form>
+      </aside>
     </section>
 
-    <section id="report" class="report" aria-labelledby="report-title" tabindex="-1">
-      <header class="report-head">
-        <span class="mark" aria-hidden="true"></span>
-        <h2 id="report-title">Example recap</h2>
-        <span id="report-year" class="report-year"></span>
+    <section id="workspace" class="workspace shell" aria-labelledby="report-title" hidden>
+      <header class="report-heading">
+        <div>
+          <p class="eyebrow" id="report-year"></p>
+          <h1 id="report-title" tabindex="-1"></h1>
+        </div>
+        <div class="actions">
+          <a id="profile" class="quiet" href="https://github.com/">GitHub profile</a>
+          <button id="share" class="secondary" type="button">Copy recap link</button>
+          <a class="secondary" href="./" data-home>New recap</a>
+        </div>
       </header>
-      <div class="report-body">
-        <p class="total" id="total"></p>
-        <p class="total-label">contributions</p>
-        <div id="months" class="months" aria-hidden="true"></div>
-        <div id="calendar" class="calendar" role="img"></div>
-        <div class="legend" aria-hidden="true">Less <i></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i> More</div>
-        <dl class="metrics">
-          <div><dt>Active days</dt><dd id="active"></dd></div>
-          <div><dt>Longest streak</dt><dd id="streak"></dd></div>
-          <div><dt>Busiest day</dt><dd id="busiest"></dd></div>
-        </dl>
-        <button id="share" class="share" type="button" hidden>Copy recap link</button>
-      </div>
+      <p id="share-status" class="sr-only" role="status"></p>
+
+      <nav class="screens" aria-label="Recap screens">
+        <a id="overview-link" href="?view=overview" data-view="overview">Overview</a>
+        <a id="activity-link" href="?view=activity" data-view="activity">Activity</a>
+        <a id="compare-link" href="?view=compare" data-view="compare">Compare</a>
+      </nav>
+
+      <section id="overview" class="screen overview-grid" aria-label="Overview">
+        <article class="panel feature">
+          <h2>Contribution calendar</h2>
+          <p class="total" id="total"></p>
+          <p class="total-label">contributions</p>
+          <div class="month-labels" aria-hidden="true"><span>Jan</span><span>Apr</span><span>Jul</span><span>Oct</span></div>
+          <canvas id="calendar" width="636" height="84" role="img" aria-label="Contribution calendar"></canvas>
+          <div class="legend" aria-hidden="true">Less <i></i><i></i><i></i><i></i><i></i> More</div>
+          <a id="calendar-activity" class="quiet" href="?view=activity" data-view="activity">Explore daily activity</a>
+        </article>
+        <article class="panel highlight">
+          <h2>Year highlights</h2>
+          <dl class="highlights">
+            <div><dt>Active days</dt><dd id="active"></dd></div>
+            <div><dt>Longest streak</dt><dd id="streak"></dd></div>
+            <div><dt>Busiest day</dt><dd id="busiest"></dd></div>
+            <div><dt>Best month</dt><dd id="best-month"></dd></div>
+          </dl>
+        </article>
+      </section>
+
+      <section id="activity" class="screen activity-grid" aria-label="Activity" hidden>
+        <article class="panel feature">
+          <div class="panel-heading">
+            <h2>Monthly activity</h2>
+            <button id="export" type="button" class="secondary">Download CSV</button>
+          </div>
+          <div id="months" class="month-chart" aria-label="Select a month"></div>
+          <p id="month-detail" class="month-detail" role="status"></p>
+        </article>
+        <article class="panel highlight">
+          <h2>Find a day</h2>
+          <label for="day">Date</label>
+          <input type="date" id="day" class="day">
+          <p class="total" id="day-total"></p>
+          <p id="day-detail" class="total-label" role="status"></p>
+        </article>
+      </section>
+
+      <section id="compare" class="screen" aria-label="Compare" hidden>
+        <article class="panel comparison">
+          <div class="panel-heading">
+            <div>
+              <h2>Year over year</h2>
+              <p id="compare-range" class="total-label"></p>
+            </div>
+            <div class="compare-picker">
+              <label for="compare-year">Compare with</label>
+              <div class="year"><select id="compare-year"></select></div>
+            </div>
+          </div>
+          <p id="compare-status" class="status" role="status"></p>
+          <button id="compare-retry" type="button" class="secondary" hidden>Try again</button>
+          <div id="compare-result" hidden>
+            <div id="compare-bars" class="compare-bars"></div>
+            <p id="compare-delta" class="compare-delta"></p>
+            <dl class="highlights compare-stats">
+              <div><dt>Active days</dt><dd id="compare-active"></dd></div>
+              <div><dt>Longest streak</dt><dd id="compare-streak"></dd></div>
+            </dl>
+          </div>
+        </article>
+      </section>
     </section>
   </main>
 
   <footer class="site-footer shell">
-    <span>Based on your public GitHub contribution calendar.</span>
+    <span>Based on public GitHub contribution calendars.</span>
     <a href="https://github.com/grubersjoe/github-contributions-api">Calendar data</a>
   </footer>
 </body>
