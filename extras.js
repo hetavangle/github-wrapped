@@ -203,7 +203,7 @@ function displayChapter(value, animate = true) {
   id('story-kicker').textContent = label;
   id('story-value').textContent = headline;
   id('story-caption').textContent = caption;
-  id('story-panel').style.setProperty('--story-tone', ['#542c25', '#512721', '#4d3525', '#4f3029', '#3d3127', '#5a2d27'][chapter]);
+  id('story-panel').style.setProperty('--story-tone', ['#4566dc', '#3e78c9', '#535dce', '#4b71d8', '#5962c7', '#485edd'][chapter]);
   for (const [i, button] of [...id('story-progress').children].entries()) {
     if (i === chapter) button.setAttribute('aria-current', 'step');
     else button.removeAttribute('aria-current');
@@ -211,7 +211,7 @@ function displayChapter(value, animate = true) {
   id('story-prev').disabled = chapter === 0;
   id('story-next').disabled = chapter === slides.length - 1;
   if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    id('story-slide').animate([{ opacity: .4, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 260, easing: 'ease-out' });
+    id('story-slide').animate([{ opacity: .4, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 420, easing: 'cubic-bezier(.22,.8,.22,1)' });
   }
 }
 
@@ -236,39 +236,43 @@ function showStory(context) {
 
 const cardSizes = { wide: [1200, 630], square: [1080, 1080], portrait: [1080, 1350], story: [1080, 1920] };
 
-function fittedText(ctx, text, x, y, size, width, color, weight = 750) {
+function fittedText(ctx, text, x, y, size, width, color, weight = 750, family = 'system-ui, sans-serif') {
   ctx.fillStyle = color;
-  ctx.font = `${weight} ${size}px system-ui, sans-serif`;
+  ctx.font = `${weight} ${size}px ${family}`;
   const length = ctx.measureText(text).width;
-  if (length > width) ctx.font = `${weight} ${Math.floor(size * width / length)}px system-ui, sans-serif`;
+  if (length > width) ctx.font = `${weight} ${Math.floor(size * width / length)}px ${family}`;
   ctx.fillText(text, x, y);
 }
 
 function drawCard(canvas, context, slide = null, progress = 0) {
   const ctx = canvas.getContext('2d');
   const { width: w, height: h } = canvas;
-  const { user, calendar, details } = context;
+  const { user, calendar, details, cardTheme } = context;
+  const { palette, ink, accent, muted, display } = cardTheme;
   const { stats: summary } = calendar;
   const m = Math.round(w * .075);
   const room = w - m * 2;
-  const palette = ['#4c3432', '#844136', '#aa4e40', '#ed7658', '#ffab90'];
   const glow = ctx.createLinearGradient(0, h, w, 0);
-  glow.addColorStop(0, '#161417');
-  glow.addColorStop(1, '#542b24');
+  glow.addColorStop(0, '#fffaf0');
+  glow.addColorStop(1, '#e6ebff');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#ff795c';
+  const edge = Math.round(w * .026);
+  ctx.strokeStyle = '#c0cbea';
+  ctx.lineWidth = Math.max(1, w * .0015);
+  ctx.strokeRect(edge, edge, w - edge * 2, h - edge * 2);
+  ctx.fillStyle = accent;
   ctx.fillRect(m, h * .12, w * .026, w * .026);
-  fittedText(ctx, `GITHUB WRAPPED  /  ${calendar.year}`, m + w * .043, h * .12 + w * .022, w * .023, room - w * .05, '#ffd6c9', 650);
-  fittedText(ctx, `@${user}`, m, h * .30, w * .086, room, '#fff3ee');
+  fittedText(ctx, `GITHUB WRAPPED  /  ${calendar.year}`, m + w * .043, h * .12 + w * .022, w * .023, room - w * .05, accent, 650);
+  fittedText(ctx, `@${user}`, m, h * .30, w * .096, room, ink, 400, display);
 
   if (slide) {
-    fittedText(ctx, slide[0], m, h * .43, w * .037, room, '#ffb59d', 650);
-    fittedText(ctx, slide[1], m, h * .59, w * .145, room, '#fff3ee');
-    fittedText(ctx, slide[2], m, h * .69, w * .034, room, '#ffcfbf', 520);
+    fittedText(ctx, slide[0], m, h * .43, w * .037, room, muted, 650);
+    fittedText(ctx, slide[1], m, h * .59, w * .155, room, accent, 400, display);
+    fittedText(ctx, slide[2], m, h * .69, w * .034, room, muted, 520);
   } else {
-    fittedText(ctx, format(summary.total), m, h * .48, w * .145, room, '#ff9e81');
-    fittedText(ctx, 'contributions', m, h * .54, w * .032, room, '#ffcfbf', 550);
+    fittedText(ctx, format(summary.total), m, h * .48, w * .155, room, accent, 400, display);
+    fittedText(ctx, 'contributions', m, h * .54, w * .032, room, muted, 550);
   }
 
   const cell = room / calendar.weeks;
@@ -279,14 +283,14 @@ function drawCard(canvas, context, slide = null, progress = 0) {
   });
 
   if (slide) {
-    ctx.fillStyle = '#ff795c';
+    ctx.fillStyle = accent;
     ctx.fillRect(m, h * .93, room * progress, Math.max(4, w * .007));
   } else {
     const values = [[format(summary.active), 'ACTIVE DAYS'], [days(summary.longest), 'LONGEST STREAK'], [details.archetype, 'ARCHETYPE']];
     values.forEach(([value, label], index) => {
       const x = m + index * room / 3;
-      fittedText(ctx, value, x, h * .88, w * .044, room / 3 - 10, '#fff3ee');
-      fittedText(ctx, label, x, h * .93, w * .022, room / 3 - 10, '#ffb59d', 600);
+      fittedText(ctx, value, x, h * .88, w * .044, room / 3 - 10, ink);
+      fittedText(ctx, label, x, h * .93, w * .022, room / 3 - 10, muted, 600);
     });
   }
 }
@@ -394,7 +398,16 @@ export function openExtra(view, user, calendar) {
   if (view === 'story' || view === 'share') context.details = storyDetails(calendar);
   if (view === 'story') showStory(context);
   if (view === 'share') {
+    const style = getComputedStyle(document.documentElement);
+    const value = (name) => style.getPropertyValue(name).trim();
+    context.cardTheme = {
+      palette: Array.from({ length: 5 }, (_, index) => value(`--cell-${index}`)),
+      ink: value('--ink'), accent: value('--accent'), muted: value('--muted'), display: value('--display'),
+    };
     displayCard(context);
+    if (document.fonts.status === 'loading') document.fonts.ready.then(() => {
+      if (active === context) displayCard(context);
+    });
     status('media-status');
   }
   return () => {

@@ -78,7 +78,8 @@ function drawCalendar(id, data) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.scale(scale, scale);
-  const colors = ['#3d2d2d', '#753a31', '#a64938', '#e2654b', '#ffa182'];
+  const style = getComputedStyle(canvas);
+  const colors = Array.from({ length: 5 }, (_, index) => style.getPropertyValue(`--cell-${index}`).trim());
   data.days.forEach((day, i) => {
     const index = i + data.firstWeekday;
     ctx.fillStyle = colors[day.level] ?? colors[0];

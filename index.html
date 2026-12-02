@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#141315">
+  <meta name="theme-color" content="#f6f2e9">
   <meta name="description" content="Explore and compare your years on GitHub, from your busiest days to your longest streaks.">
   <title>GitHub Wrapped · Your year in code</title>
   <link rel="preconnect" href="https://github-contributions-api.jogruber.de" crossorigin>
+  <link rel="preload" href="./fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="modulepreload" href="./calendar.js">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.js"></script>
@@ -41,21 +42,24 @@
         </section>
       </div>
 
-      <aside id="preview" class="preview panel" aria-labelledby="preview-title" hidden>
-        <header class="preview-head">
-          <span class="mark" aria-hidden="true"></span>
-          <h2 id="preview-title">Example recap</h2>
-          <span id="preview-year" class="report-year"></span>
-        </header>
-        <div class="preview-body">
-          <p class="total" id="preview-total"></p>
-          <p class="total-label">contributions</p>
-          <canvas id="preview-calendar" width="636" height="84" role="img" aria-label="Sample contribution calendar"></canvas>
-          <dl class="preview-metrics">
-            <div><dt>Active days</dt><dd id="preview-active"></dd></div>
-            <div><dt>Longest streak</dt><dd id="preview-streak"></dd></div>
-            <div><dt>Best month</dt><dd id="preview-month"></dd></div>
-          </dl>
+      <aside id="preview" class="preview" aria-labelledby="preview-title" hidden>
+        <div class="preview-sheet">
+          <header class="preview-head">
+            <span class="mark" aria-hidden="true"></span>
+            <h2 id="preview-title">Example recap</h2>
+            <span id="preview-year" class="report-year"></span>
+          </header>
+          <div class="preview-body">
+            <p class="total" id="preview-total"></p>
+            <p class="total-label">contributions</p>
+            <div class="month-labels" aria-hidden="true"><span>Jan</span><span>Apr</span><span>Jul</span><span>Oct</span></div>
+            <canvas id="preview-calendar" width="636" height="84" role="img" aria-label="Sample contribution calendar"></canvas>
+            <dl class="preview-metrics">
+              <div><dt>Active days</dt><dd id="preview-active"></dd></div>
+              <div><dt>Longest streak</dt><dd id="preview-streak"></dd></div>
+              <div><dt>Best month</dt><dd id="preview-month"></dd></div>
+            </dl>
+          </div>
         </div>
       </aside>
     </section>
