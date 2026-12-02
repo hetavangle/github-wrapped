@@ -95,6 +95,7 @@ function drawSample() {
   byId('preview-streak').textContent = daysLabel(sample.stats.longest);
   const month = bestMonth(sample.months);
   byId('preview-month').textContent = month < 0 ? 'None' : displayMonth.format(monthDate(month));
+  byId('preview').hidden = false;
 }
 
 function renderRecents() {
