@@ -106,3 +106,16 @@ export function summarize(days, through = '12-31') {
   }
   return { total, active, longest, busiest };
 }
+
+export function weeklyRhythm(days) {
+  const weekdays = Array(7).fill(0);
+  let total = 0;
+  let best = null;
+  for (let i = 0; i < days.length; i++) {
+    const day = days[i];
+    weekdays[(new Date(day.key).getUTCDay() + 6) % 7] += day.count;
+    total += day.count - (days[i - 7]?.count ?? 0);
+    if (i >= 6 && total > (best?.total ?? 0)) best = { total, first: days[i - 6].key, last: day.key };
+  }
+  return { weekdays, best };
+}

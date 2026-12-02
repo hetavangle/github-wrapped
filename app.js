@@ -1,6 +1,6 @@
 import {
   currentYear, today, years, normalizeUser, validUser, validYear,
-  readStorage, writeStorage, getCalendar, makeCalendar, summarize,
+  readStorage, writeStorage, getCalendar, makeCalendar, summarize, weeklyRhythm,
 } from './calendar.js';
 
 const byId = (id) => document.getElementById(id);
@@ -11,11 +11,13 @@ const username = byId('username');
 const yearInput = byId('year');
 const submit = byId('submit');
 const compareInput = byId('compare-year');
+const compareUser = byId('compare-user');
 const displayNumber = new Intl.NumberFormat('en');
 const displayDay = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const displayMonth = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' });
 const fullMonth = new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' });
-const screens = ['overview', 'activity', 'compare'];
+const screens = ['overview', 'activity', 'projects', 'collaboration', 'compare', 'story', 'share'];
+const extraScreens = new Set(['projects', 'collaboration', 'story', 'share']);
 const views = document.querySelectorAll('[data-view]');
 const recentKey = 'github-wrapped:recent';
 let route;
@@ -23,6 +25,8 @@ let calendar;
 let currentKey;
 let lookupId = 0;
 let comparisonId = 0;
+let extraId = 0;
+let closeExtra;
 let sampleDrawn = false;
 let activityReady = false;
 let overviewReady = false;
@@ -40,19 +44,22 @@ function readRoute(url = new URL(location.href)) {
   const year = Number(search.get('year'));
   const comparison = Number(search.get('compare'));
   const view = search.get('view');
+  const peer = normalizeUser(search.get('with') ?? '');
   return {
     user: normalizeUser(search.get('user') ?? ''),
     year: validYear(year) ? year : currentYear,
     view: screens.includes(view) ? view : 'overview',
     comparison: validYear(comparison) ? comparison : null,
+    peer: validUser(peer) ? peer : '',
   };
 }
 
-function hrefFor({ user, year, view, comparison }) {
+function hrefFor({ user, year, view, comparison, peer }) {
   if (!user) return './';
   const query = new URLSearchParams({ user, year });
   if (view !== 'overview') query.set('view', view);
-  if (comparison && comparison !== year) query.set('compare', comparison);
+  if (comparison && (comparison !== year || peer)) query.set('compare', comparison);
+  if (peer) query.set('with', peer);
   return `?${query}`;
 }
 
@@ -168,6 +175,22 @@ function renderActivity() {
   day.value = calendar.stats.busiest?.key ?? day.min;
   showMonth(Math.max(0, bestMonth(calendar.months)));
   showDay(day.value);
+  const { weekdays, best } = weeklyRhythm(calendar.days);
+  const peakWeekday = Math.max(1, ...weekdays);
+  const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  byId('weekdays').replaceChildren(...weekdays.map((count, i) => {
+    const item = document.createElement('div');
+    const label = document.createElement('span');
+    const amount = document.createElement('strong');
+    label.textContent = labels[i];
+    amount.textContent = format(count);
+    item.style.setProperty('--fill', `${count / peakWeekday * 100}%`);
+    item.append(label, amount);
+    return item;
+  }));
+  notify('week-highlight', best
+    ? `Best seven days · ${displayDay.format(new Date(best.first))} to ${displayDay.format(new Date(best.last))} · ${contributions(best.total)}`
+    : 'No seven-day period with recorded activity yet.');
 }
 
 function comparableStats(first, second) {
@@ -179,16 +202,24 @@ function comparableStats(first, second) {
   return [summarize(first.days, cutoff), summarize(second.days, cutoff)];
 }
 
+function compareYears(allowSameYear, selection) {
+  const key = `${route.year}/${allowSameYear}`;
+  if (compareInput.dataset.range !== key) {
+    compareInput.replaceChildren(...years.filter((value) => allowSameYear || value !== route.year).map((value) => new Option(value, value)));
+    compareInput.dataset.range = key;
+  }
+  compareInput.value = selection;
+}
+
 async function renderCompare() {
   const sequence = ++comparisonId;
-  const { user, year, comparison } = route;
-  const defaultYear = year === years.at(-1) ? year + 1 : year - 1;
-  const selected = comparison && comparison !== year ? comparison : defaultYear;
-  if (compareInput.dataset.year !== String(year)) {
-    compareInput.replaceChildren(...years.filter((value) => value !== year).map((value) => new Option(value, value)));
-    compareInput.dataset.year = year;
-  }
-  compareInput.value = selected;
+  const { user, year, comparison, peer } = route;
+  const otherUser = peer || user;
+  const isPeer = otherUser !== user;
+  const defaultYear = isPeer ? year : year === years.at(-1) ? year + 1 : year - 1;
+  const selected = comparison && (isPeer || comparison !== year) ? comparison : defaultYear;
+  compareUser.value = peer || '';
+  compareYears(isPeer, selected);
 
   const output = byId('compare-result');
   const retry = byId('compare-retry');
@@ -196,11 +227,12 @@ async function renderCompare() {
   retry.hidden = true;
   notify('compare-status', 'Loading comparison…');
   try {
-    const other = makeCalendar(selected, await getCalendar(user, selected));
+    const other = makeCalendar(selected, await getCalendar(otherUser, selected));
     if (sequence !== comparisonId) return;
     const [first, second] = comparableStats(calendar, other);
     const max = Math.max(1, first.total, second.total);
-    const bars = [[year, first.total], [selected, second.total]].map(([value, total]) => {
+    const labels = isPeer ? [`@${user} · ${year}`, `@${otherUser} · ${selected}`] : [year, selected];
+    const bars = [[labels[0], first.total], [labels[1], second.total]].map(([value, total]) => {
       const row = document.createElement('div');
       row.className = 'compare-row';
       row.style.setProperty('--value', `${total / max * 100}%`);
@@ -218,7 +250,7 @@ async function renderCompare() {
     const diff = first.total - second.total;
     byId('compare-delta').textContent = diff === 0
       ? 'Same number of contributions'
-      : `${contributions(Math.abs(diff))} ${diff > 0 ? 'more' : 'fewer'} in ${year}`;
+      : `${contributions(Math.abs(diff))} ${diff > 0 ? 'more' : 'fewer'} ${isPeer ? `for @${user}` : `in ${year}`}`;
     byId('compare-active').textContent = `${format(first.active)} vs ${format(second.active)}`;
     byId('compare-streak').textContent = `${daysLabel(first.longest)} vs ${daysLabel(second.longest)}`;
     notify('compare-status');
@@ -242,18 +274,29 @@ function updateViewLinks() {
 
 function showScreen(focusTitle) {
   comparisonId++;
+  const token = ++extraId;
+  closeExtra?.();
+  closeExtra = null;
   home.hidden = true;
   workspace.hidden = false;
-  for (const screen of screens) byId(screen).hidden = screen !== route.view;
+  for (const screen of screens) byId(screen === 'share' ? 'share-view' : screen).hidden = screen !== route.view;
   updateViewLinks();
   byId('report-title').textContent = `@${route.user}`;
   byId('report-year').textContent = `${route.year} RECAP`;
   byId('profile').href = `https://github.com/${route.user}`;
   byId('share').textContent = 'Copy recap link';
   notify('share-status');
+  notify('extra-error');
   if (route.view === 'overview') renderOverview();
   if (route.view === 'activity') renderActivity();
   if (route.view === 'compare') renderCompare();
+  if (extraScreens.has(route.view)) {
+    import('./extras.js').then(({ openExtra }) => {
+      if (token === extraId) closeExtra = openExtra(route.view, route.user, calendar);
+    }).catch(() => {
+      if (token === extraId) notify('extra-error', 'This screen could not load. Refresh to try again.', true);
+    });
+  }
   if (focusTitle) {
     byId('report-title').focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -263,6 +306,9 @@ function showScreen(focusTitle) {
 async function activate(next, focusTitle = false, focusForm = false) {
   const id = ++lookupId;
   comparisonId++;
+  extraId++;
+  closeExtra?.();
+  closeExtra = null;
   route = next;
   if (route.user && validUser(route.user)) {
     const { user, year } = route;
@@ -355,12 +401,27 @@ byId('months').addEventListener('click', (event) => {
 
 byId('day').addEventListener('change', (event) => showDay(event.target.value));
 
-compareInput.addEventListener('change', () => {
-  route = { ...route, comparison: Number(compareInput.value) };
+compareUser.addEventListener('input', () => {
+  const value = normalizeUser(compareUser.value);
+  const isPeer = validUser(value) && value !== route.user;
+  const nextYear = isPeer ? route.year : route.year === years.at(-1) ? route.year + 1 : route.year - 1;
+  const key = `${route.year}/${isPeer}`;
+  if (compareInput.dataset.range !== key) compareYears(isPeer, nextYear);
+});
+
+byId('compare-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const peer = normalizeUser(compareUser.value);
+  if (peer && !validUser(peer)) {
+    notify('compare-status', 'Enter a valid GitHub username to compare.', true);
+    return;
+  }
+  route = { ...route, peer: peer === route.user ? '' : peer, comparison: Number(compareInput.value) };
   history.replaceState(null, '', hrefFor(route));
   updateViewLinks();
   renderCompare();
 });
+compareInput.addEventListener('change', () => byId('compare-form').requestSubmit());
 
 byId('compare-retry').addEventListener('click', renderCompare);
 

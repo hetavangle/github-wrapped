@@ -77,8 +77,13 @@
       <nav class="screens" aria-label="Recap screens">
         <a id="overview-link" href="?view=overview" data-view="overview">Overview</a>
         <a id="activity-link" href="?view=activity" data-view="activity">Activity</a>
+        <a href="?view=projects" data-view="projects">Projects</a>
+        <a href="?view=collaboration" data-view="collaboration">Collaboration</a>
         <a id="compare-link" href="?view=compare" data-view="compare">Compare</a>
+        <a href="?view=story" data-view="story">Story</a>
+        <a href="?view=share" data-view="share">Share</a>
       </nav>
+      <p id="extra-error" class="status" role="status"></p>
 
       <section id="overview" class="screen overview-grid" aria-label="Overview">
         <article class="panel feature">
@@ -98,6 +103,7 @@
             <div><dt>Busiest day</dt><dd id="busiest"></dd></div>
             <div><dt>Best month</dt><dd id="best-month"></dd></div>
           </dl>
+          <a class="quiet" href="?view=story" data-view="story">Play your recap</a>
         </article>
       </section>
 
@@ -117,20 +123,81 @@
           <p class="total" id="day-total"></p>
           <p id="day-detail" class="total-label" role="status"></p>
         </article>
+        <article class="panel rhythm">
+          <h2>Weekly rhythm</h2>
+          <div id="weekdays" class="rhythm-days"></div>
+          <p id="week-highlight" class="total-label"></p>
+        </article>
+      </section>
+
+      <section id="projects" class="screen" aria-label="Projects" hidden>
+        <p id="projects-status" class="status" role="status"></p>
+        <button id="projects-retry" class="secondary" type="button" hidden>Try again</button>
+        <div id="projects-content" class="report-grid" hidden>
+          <article class="panel feature">
+            <h2>Where you committed</h2>
+            <p id="project-coverage" class="total-label"></p>
+            <ol id="commit-projects" class="ranked"></ol>
+            <div class="fact-pair"><div><h3>Peak commit hour</h3><p id="commit-hour"></p></div><div><h3>First commit in sample</h3><p id="first-commit"></p></div></div>
+          </article>
+          <article class="panel highlight">
+            <h2>Top languages</h2><p class="total-label">Primary repository languages, weighted by sampled commits.</p>
+            <ol id="project-languages" class="ranked"></ol>
+          </article>
+          <article class="panel feature">
+            <h2>Most-starred owned repos</h2><p id="owned-coverage" class="total-label"></p>
+            <ol id="popular-projects" class="ranked"></ol>
+          </article>
+          <article class="panel highlight">
+            <h2>Public profile today</h2>
+            <dl class="highlights" id="profile-stats"></dl>
+          </article>
+          <article class="panel feature repo-inspector">
+            <h2>Inspect a public repository</h2>
+            <form class="compare-form" id="repo-form">
+              <div><label for="repo-name">Repository</label><div class="username"><input id="repo-name" placeholder="owner/repository" maxlength="140" required></div></div>
+              <button class="secondary" type="submit">Inspect repository</button>
+            </form>
+            <p id="repo-status" class="status" role="status"></p>
+            <div class="report-grid repo-result" id="repo-result" hidden>
+              <dl class="highlights" id="repo-facts"></dl>
+              <div><h3>Current language mix</h3><ol id="repo-languages" class="ranked"></ol></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="collaboration" class="screen" aria-label="Collaboration" hidden>
+        <p id="collab-status" class="status" role="status"></p>
+        <button id="collab-retry" class="secondary" type="button" hidden>Try again</button>
+        <div id="collab-content" class="report-grid" hidden>
+          <article class="panel feature">
+            <h2>Public collaboration</h2><dl class="highlights" id="collab-counts"></dl>
+            <p class="total-label">Reviews count PRs opened in the selected year that you reviewed. GitHub search dates those PRs by opening date.</p>
+          </article>
+          <article class="panel highlight">
+            <h2>Most discussed</h2><ol id="discussed" class="ranked"></ol>
+          </article>
+          <article class="panel feature">
+            <h2>Beyond your repos</h2><p class="total-label">Outside projects in your 30 most-discussed public PRs opened that year.</p>
+            <ol id="outside-repos" class="ranked"></ol>
+          </article>
+        </div>
       </section>
 
       <section id="compare" class="screen" aria-label="Compare" hidden>
         <article class="panel comparison">
           <div class="panel-heading">
             <div>
-              <h2>Year over year</h2>
+              <h2>Compare recaps</h2>
               <p id="compare-range" class="total-label"></p>
             </div>
-            <div class="compare-picker">
-              <label for="compare-year">Compare with</label>
-              <div class="year"><select id="compare-year"></select></div>
-            </div>
           </div>
+          <form class="compare-form" id="compare-form">
+            <div><label for="compare-user">Other username (optional)</label><div class="username"><span aria-hidden="true">@</span><input id="compare-user" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40"></div></div>
+            <div class="compare-picker"><label for="compare-year">Compare with</label><div class="year"><select id="compare-year"></select></div></div>
+            <button type="submit" class="secondary">Compare</button>
+          </form>
           <p id="compare-status" class="status" role="status"></p>
           <button id="compare-retry" type="button" class="secondary" hidden>Try again</button>
           <div id="compare-result" hidden>
@@ -142,6 +209,46 @@
             </dl>
           </div>
         </article>
+      </section>
+
+      <section id="story" class="screen" aria-label="Story" hidden>
+        <div class="report-grid">
+          <article class="panel story-panel" id="story-panel">
+            <div id="story-progress" class="story-progress" aria-label="Story chapters"></div>
+            <div id="story-slide" class="story-slide" role="status">
+              <p id="story-kicker" class="eyebrow"></p>
+              <h2 id="story-value"></h2>
+              <p id="story-caption"></p>
+            </div>
+            <div class="story-controls">
+              <button id="story-prev" class="secondary" type="button">Previous</button>
+              <button id="story-play" class="primary" type="button">Play story</button>
+              <button id="story-next" class="secondary" type="button">Next</button>
+            </div>
+          </article>
+          <article class="panel highlight">
+            <h2>Milestones</h2><dl id="badges" class="highlights"></dl>
+            <a class="quiet" href="?view=share" data-view="share">Make a share card</a>
+          </article>
+        </div>
+      </section>
+
+      <section id="share-view" class="screen" aria-label="Share" hidden>
+        <div class="report-grid share-grid">
+          <article class="panel feature">
+            <h2>Share your recap</h2>
+            <div class="share-options">
+              <div><label for="card-format">Image format</label><div class="year"><select id="card-format"><option value="wide">Wide · 1200 × 630</option><option value="square">Square · 1080 × 1080</option><option value="portrait">Post · 1080 × 1350</option><option value="story">Story · 1080 × 1920</option></select></div></div>
+              <button id="download-card" class="primary" type="button">Download PNG</button>
+              <button id="download-video" class="secondary" type="button">Download story video</button>
+              <button id="copy-markdown" class="secondary" type="button">Copy README link</button>
+            </div>
+            <p id="media-status" class="status" role="status"></p>
+          </article>
+          <article class="panel share-preview" aria-label="Share card preview">
+            <canvas id="share-card" width="1200" height="630" role="img" aria-label="Recap share card"></canvas>
+          </article>
+        </div>
       </section>
     </section>
   </main>
